@@ -136,9 +136,7 @@ if position < 0 and z_score < 0:  position = 0  # exit
 
 ## 👤 Author
 
-**Malhaar Kashyap** · UT Austin Mathematics & Economics  
+**Malhaar Kashyap** · UT Austin Mathematics  
 [GitHub](https://github.com/KASHAPP10)
 
 ---
-
-*This project is for educational and research purposes only. Not financial advice.*
