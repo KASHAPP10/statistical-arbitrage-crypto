@@ -1,142 +1,42 @@
-# 📈 Statistical Arbitrage — Crypto Mean-Reversion Strategy
+# Statistical Arbitrage & Cross-Sectional Mean Reversion in Crypto
 
-> A systematic, signal-driven mean-reversion strategy applied to cryptocurrency markets (BTC, ETH, SOL, DOGE), with z-score signal generation, grid search parameter optimization, and comprehensive risk-adjusted performance analytics.
+An institutional-grade statistical arbitrage framework evaluating cross-sectional mean-reversion strategies across major cryptocurrency trading pairs.
 
----
+## 📌 Project Overview
+This project explores time-series and cross-sectional mean reversion across 10 major crypto assets (`BTC`, `ETH`, `SOL`, `DOGE`, `ADA`, `XRP`, `LTC`, `LINK`, `AVAX`, `DOT`) using 4-hour OHLCV data. 
 
-## 🧠 Strategy Overview
+The strategy ranks assets based on rolling Z-scores, taking market-neutral long positions in oversold assets and short positions in overbought assets.
 
-This project implements a **statistical arbitrage / mean-reversion** framework on hourly crypto OHLCV data sourced from Binance US via the `ccxt` library. The core thesis: short-term returns exhibit serial **negative autocorrelation** — assets that have moved sharply tend to revert, creating exploitable edge.
+## 🛠️ Key Methodology & Institutional Enhancements
 
-### Signal Logic
+* **Cross-Sectional Portfolio Construction:** Replaced single-asset backtesting with a dollar-neutral 10-coin portfolio (Long top $N$ oversold, Short top $N$ overbought).
+* **Strict Out-of-Sample (OOS) Testing:** Chronological 70% Train / 30% Test split to prevent look-ahead bias and over-fitting during hyperparameter grid searches.
+* **Realistic Fee & Slippage Drag:** Evaluates strategy turnover across gross (0 bps), maker (4 bps), taker (10 bps), and conservative all-in (20 bps) fee tiers.
+* **Daily Resampled Metrics:** Aggregates sub-daily returns to daily frequencies (`.resample('1D').sum()`) with annualization ($\sqrt{365}$) for realistic Sharpe ratio estimation.
+* **Benchmark Relative Attribution:** Uses OLS regression against BTC daily returns to isolate Beta ($\beta$), Annualized Alpha ($\alpha$), and Alpha $t$-statistics.
 
-1. **Momentum Screening** — Compute rolling Pearson correlations between past returns and future 1-bar returns across multiple lookback windows (1h–72h). Filter for statistically significant signals (|t-stat| > 1.96).
-2. **Z-Score Entry** — For each asset, fit a rolling mean and std over a configurable window. Enter long when z < −z_entry, short when z > +z_entry.
-3. **Mean-Reversion Exit** — Exit positions when the z-score crosses zero (mean reversion confirmed).
-4. **Fee Simulation** — Gross returns are reduced by configurable taker (0.10%) or maker (0.04%) fees per trade.
+## 📊 Performance Summary (Out-of-Sample Holdout)
 
----
+Evaluating optimal parameters on the unseen 30% test split under a conservative **20 bps fee assumption**:
 
-## 📊 Results — Optimal Parameters (4h, Window=120, Z=2.0)
+| Metric | Holdout Result |
+| :--- | :--- |
+| **Annualized Net Return** | -98.49% |
+| **Daily Resampled Sharpe** | -6.33 |
+| **Max Drawdown** | -52.28% |
+| **Beta vs. BTC** | 0.23 |
+| **Annualized Alpha** | -402.82% |
+| **Alpha $t$-stat** | -2.48 |
 
-| Symbol   | Total Trades | Buy & Hold | Gross Return | Net Return (Maker) |
-|----------|-------------|------------|--------------|-------------------|
-| BTC/USD  | 60          | −18.17%    | +11.15%      | **+8.52%**        |
-| ETH/USD  | 114         | −21.74%    | +12.95%      | **+7.92%**        |
-| SOL/USD  | 78          | −28.11%    | +29.58%      | **+10.34%**       |
-| DOGE/USD | 78          | −33.04%    | +28.08%      | **+24.15%**       |
+### 💡 Key Takeaway
+While high-frequency cross-sectional mean reversion demonstrates strong **gross alpha** (0 bps), high portfolio turnover (~3,185x capital) causes total net decay under taker fee assumptions. This highlights the critical importance of transaction cost modeling in quantitative strategy development.
 
-### Risk-Adjusted Metrics (DOGE/USD — Best Configuration)
-
-| Metric              | Value    |
-|---------------------|----------|
-| Annualized Return   | +41.02%  |
-| Annualized Vol      | 20.26%   |
-| Sharpe Ratio        | **2.02** |
-| Sortino Ratio       | 0.93     |
-| Max Drawdown        | −5.29%   |
-| Profit Factor       | 1.59     |
-
----
-
-## ⚙️ Grid Search Optimization
-
-A full parameter sweep was conducted over:
-
-| Parameter      | Values Tested                |
-|----------------|------------------------------|
-| Timeframe      | `1h`, `4h`                   |
-| Rolling Window | `24`, `72`, `120` bars       |
-| Z-Entry Thresh | `1.5`, `2.0`, `2.5`          |
-| Fee Model      | Taker (0.10%), Maker (0.04%) |
-
-**Top result:** `DOGE/USD · 4h · Window=120 · Z=2.0 · Maker` → Net Return **+24.15%** vs Buy & Hold **−33.04%**
-
----
-
-## 🗂️ Project Structure
-
-```
-statistical-arbitrage-crypto/
-├── Statistical-Arbritage.ipynb   # Full research notebook
-├── btc1h.csv                     # Cached BTC hourly data
-└── README.md
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Tool          | Purpose                          |
-|---------------|----------------------------------|
-| `ccxt`        | Exchange connectivity (Binance US) |
-| `pandas`      | Time-series manipulation         |
-| `numpy`       | Signal computation & statistics  |
-| `matplotlib`  | Equity curve visualization       |
-| Python 3.x    | Core language                    |
-
----
-
-## 🚀 Quickstart
+## 🚀 How to Run Locally
 
 ```bash
-# Clone
-git clone https://github.com/KASHAPP10/statistical-arbitrage-crypto.git
+# Clone the repository
+git clone [https://github.com/KASHAPP10/statistical-arbitrage-crypto.git](https://github.com/KASHAPP10/statistical-arbitrage-crypto.git)
 cd statistical-arbitrage-crypto
 
-# Install dependencies
-pip install ccxt pandas numpy matplotlib
-
-# Launch notebook
-jupyter notebook Statistical-Arbritage.ipynb
-```
-
-> **Note:** Live data is fetched from Binance US. An API key is not required for public OHLCV data.
-
----
-
-## 📐 Key Methodology
-
-### Autocorrelation Signal Scan
-
-```python
-for lookback in [1, 2, 4, 8, 12, 24, 48, 72]:
-    past   = df['close'].pct_change(lookback)
-    future = df['close'].pct_change().shift(-1)
-    valid  = pd.concat([past, future], axis=1).dropna()
-    r      = valid.iloc[:, 0].corr(valid.iloc[:, 1])
-    n      = len(valid)
-    t      = r * np.sqrt(n - 2) / np.sqrt(1 - r**2)
-```
-
-Statistically significant negative autocorrelations (|t| > 1.96) identified at short lookbacks for all four assets — particularly SOL (t = −3.27) and DOGE (t = −3.42) at 1h.
-
-### Z-Score Mean Reversion
-
-```python
-z_score = (past_return - rolling_mean) / rolling_std
-
-if z_score > z_entry:   position = -1  # short
-if z_score < -z_entry:  position = +1  # long
-if position > 0 and z_score > 0:  position = 0  # exit
-if position < 0 and z_score < 0:  position = 0  # exit
-```
-
----
-
-## 📌 Limitations & Future Work
-
-- [ ] Extend to pairs trading (cointegration-based spread)
-- [ ] Add Kalman filter for dynamic hedge ratio estimation
-- [ ] Walk-forward validation to prevent lookahead bias
-- [ ] Transaction cost modeling with slippage
-- [ ] Live paper trading integration via ccxt
-
----
-
-## 👤 Author
-
-**Malhaar Kashyap** · UT Austin Mathematics  
-[GitHub](https://github.com/KASHAPP10)
-
----
+# Install required packages
+pip install pandas numpy ccxt statsmodels matplotlib
